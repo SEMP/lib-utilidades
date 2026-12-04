@@ -101,7 +101,15 @@ public class DefaultDataReader<T extends DataReceiver & DataInterface> implement
 				}
 				catch(CommunicationException e)
 				{
-					this.stopReading();
+					if(!this.survivesConnectionLoss())
+					{
+						this.stopReading();
+					}
+					else
+					{
+						this.reading = false;
+						this.pollDelay();
+					}
 				}
 			}
 			else
@@ -279,7 +287,25 @@ public class DefaultDataReader<T extends DataReceiver & DataInterface> implement
 	@Override
 	public void onDisconnect(Instant instant, DataInterface dataInterface)
 	{
-		this.stopReading();
+		if(!this.survivesConnectionLoss())
+		{
+			this.stopReading();
+		}
+	}
+
+	/**
+	 * Tells whether losing the connection must keep this reader alive. That happens only when the receiver
+	 * reopens connections ({@link DataInterface#supportsReconnect()}) and nobody asked it to stop: then the
+	 * reader waits for the new connection, and ends when {@code disconnect()} or {@code shutdown()} is called.
+	 * Otherwise the reader keeps its original behavior and ends on any disconnection or read error.
+	 *
+	 * @return {@code true} if the reader must keep running after losing the connection.
+	 */
+	private boolean survivesConnectionLoss()
+	{
+		return this.dataReceiver.supportsReconnect()
+			&& !this.dataReceiver.isStopping()
+			&& !this.dataReceiver.isShuttingDown();
 	}
 	
 	@Override
