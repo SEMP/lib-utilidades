@@ -56,6 +56,29 @@ public interface DataInterface extends ShutdownCapable
 	 * @throws CommunicationException If any error occurs during the connection process.
 	 */
 	public DataInterface requestReconnect() throws CommunicationException;
+
+	/**
+	 * Indicates whether this interface really reopens the connection in {@link #requestReconnect()}.
+	 * <p>
+	 * When it returns {@code true}, losing the connection (a remote close, a read error or a reconnection)
+	 * does not end the interface: it stays usable until {@link #disconnect()} or {@link #shutdown()} is
+	 * called, and readers such as {@code DefaultDataReader} keep waiting for the new connection instead of
+	 * terminating.
+	 * </p>
+	 * <p>
+	 * The default returns {@code false}, which keeps the previous behavior: any disconnection or read error
+	 * ends the reader.
+	 * </p>
+	 *
+	 * @return
+	 * - {@code true} if {@link #requestReconnect()} reopens the connection and the interface survives
+	 *   losing it; {@code false} otherwise.
+	 * @since 2.2.0
+	 */
+	public default boolean supportsReconnect()
+	{
+		return false;
+	}
 	
 	/**
      * Sets the configuration values for this data interface.
